@@ -1,0 +1,466 @@
+/ M2 prototype: menu, control flow, and matrix multiplication.
+/ Temporary test data and helper routines are included.
+/ Input and output should be set to decimal in the simulator.
+/
+/ Menu:
+/// 1 = addition
+/// 2 = subtraction
+/// 3 = exit
+/// 4 = multiplication
+/
+/ Result output: -998 marks the start of each row.
+/ Invalid menu choice: -999.
+/
+/// IMPORTANT: This is an integration prototype, not the final
+/// project submission. M1 must replace the fixed test matrices
+/// with size selection and input. M4 must replace numeric markers
+/// with readable menu, error, and matrix output.
+
+ORG 100
+
+/ --------------------------------------------------
+/ Main menu
+/ --------------------------------------------------
+
+Main,       Jump Menu
+
+Menu,       Load One
+            Output
+            Load Two
+            Output
+            Load Three
+            Output
+            Load Four
+            Output
+
+            Input
+            Store Choice
+
+            Load Choice
+            Subt One
+            Skipcond 400
+            Jump CheckSub
+            Jump DoAdd
+
+CheckSub,   Load Choice
+            Subt Two
+            Skipcond 400
+            Jump CheckExit
+            Jump DoSub
+
+CheckExit,  Load Choice
+            Subt Three
+            Skipcond 400
+            Jump CheckMult
+            Halt
+
+CheckMult,  Load Choice
+            Subt Four
+            Skipcond 400
+            Jump Invalid
+            Jump DoMult
+
+Invalid,    Load ErrorMarker
+            Output
+            Jump Menu
+
+DoAdd,      JnS AddMatrices
+            JnS PrintResult
+            Jump Menu
+
+DoSub,      JnS SubMatrices
+            JnS PrintResult
+            Jump Menu
+
+DoMult,     JnS MultiplyMatrices
+            JnS PrintResult
+            Jump Menu
+
+/ --------------------------------------------------
+/ Temporary addition routine.
+/ M3 can replace this with their own implementation.
+/ --------------------------------------------------
+
+AddMatrices, HEX 0
+
+            / Obtain the addresses of A, B, and R.
+            Load RefA
+            Subt LoadOpcode
+            Store AddPtrA
+
+            Load RefB
+            Subt LoadOpcode
+            Store AddPtrB
+
+            Load RefR
+            Subt LoadOpcode
+            Store AddPtrR
+
+            Load ElementCount
+            Store AddLeft
+
+AddLoop,    Load AddLeft
+            Skipcond 400
+            Jump AddBody
+            JumpI AddMatrices
+
+AddBody,    LoadI AddPtrA
+            AddI AddPtrB
+            StoreI AddPtrR
+
+            Load AddPtrA
+            Add One
+            Store AddPtrA
+
+            Load AddPtrB
+            Add One
+            Store AddPtrB
+
+            Load AddPtrR
+            Add One
+            Store AddPtrR
+
+            Load AddLeft
+            Subt One
+            Store AddLeft
+
+            Jump AddLoop
+
+/ --------------------------------------------------
+/ Temporary subtraction routine: A - B.
+/ M3 can replace this with their own implementation.
+/ --------------------------------------------------
+
+SubMatrices, HEX 0
+
+            Load RefA
+            Subt LoadOpcode
+            Store SubPtrA
+
+            Load RefB
+            Subt LoadOpcode
+            Store SubPtrB
+
+            Load RefR
+            Subt LoadOpcode
+            Store SubPtrR
+
+            Load ElementCount
+            Store SubLeft
+
+SubLoop,    Load SubLeft
+            Skipcond 400
+            Jump SubBody
+            JumpI SubMatrices
+
+SubBody,    LoadI SubPtrB
+            Store SubTemp
+
+            LoadI SubPtrA
+            Subt SubTemp
+            StoreI SubPtrR
+
+            Load SubPtrA
+            Add One
+            Store SubPtrA
+
+            Load SubPtrB
+            Add One
+            Store SubPtrB
+
+            Load SubPtrR
+            Add One
+            Store SubPtrR
+
+            Load SubLeft
+            Subt One
+            Store SubLeft
+
+            Jump SubLoop
+
+/ --------------------------------------------------
+/ M2 BONUS: matrix multiplication R = A x B.
+/
+/// Row-major indexing:
+/// R[i,j] = sum of A[i,k] * B[k,j].
+///
+/// Supports positive, negative, and zero elements.
+/// Scalar multiplication uses repeated addition or
+/// subtraction, moving the multiplier toward zero.
+///
+/// This routine does not check arithmetic overflow.
+/ --------------------------------------------------
+
+MultiplyMatrices, HEX 0
+
+            / Start at the first row of A.
+            Load RefA
+            Subt LoadOpcode
+            Store MulRowA
+
+            / Start at the first result element.
+            Load RefR
+            Subt LoadOpcode
+            Store MulPtrR
+
+            Load N
+            Store MulRowsLeft
+
+MulRowLoop, Load MulRowsLeft
+            Skipcond 400
+            Jump MulStartRow
+            JumpI MultiplyMatrices
+
+MulStartRow, Load RefB
+            Subt LoadOpcode
+            Store MulColB
+
+            Load N
+            Store MulColsLeft
+
+MulColLoop, Load MulColsLeft
+            Skipcond 400
+            Jump MulStartCell
+            Jump MulNextRow
+
+MulStartCell, Load MulRowA
+            Store MulPtrA
+
+            Load MulColB
+            Store MulPtrB
+
+            Load N
+            Store MulKLeft
+
+            Clear
+            Store MulCellSum
+
+MulKLoop,   Load MulKLeft
+            Skipcond 400
+            Jump MulReadPair
+            Jump MulStoreCell
+
+MulReadPair, LoadI MulPtrA
+            Store MulValueA
+
+            LoadI MulPtrB
+            Store MulCounter
+
+            Clear
+            Store MulProduct
+
+/ Multiply MulValueA by MulCounter.
+/ If counter > 0, repeatedly add A.
+/ If counter < 0, repeatedly subtract A.
+
+MulScalarLoop, Load MulCounter
+            Skipcond 400
+            Jump MulCheckNegative
+            Jump MulScalarDone
+
+MulCheckNegative, Load MulCounter
+            Skipcond 000
+            Jump MulPositive
+
+MulNegative, Load MulProduct
+            Subt MulValueA
+            Store MulProduct
+
+            Load MulCounter
+            Add One
+            Store MulCounter
+            Jump MulScalarLoop
+
+MulPositive, Load MulProduct
+            Add MulValueA
+            Store MulProduct
+
+            Load MulCounter
+            Subt One
+            Store MulCounter
+            Jump MulScalarLoop
+
+MulScalarDone, Load MulCellSum
+            Add MulProduct
+            Store MulCellSum
+
+            / Next element in A's row.
+            Load MulPtrA
+            Add One
+            Store MulPtrA
+
+            / Next element in B's column.
+            Load MulPtrB
+            Add N
+            Store MulPtrB
+
+            Load MulKLeft
+            Subt One
+            Store MulKLeft
+            Jump MulKLoop
+
+MulStoreCell, Load MulCellSum
+            StoreI MulPtrR
+
+            Load MulPtrR
+            Add One
+            Store MulPtrR
+
+            / Move to the next column of B.
+            Load MulColB
+            Add One
+            Store MulColB
+
+            Load MulColsLeft
+            Subt One
+            Store MulColsLeft
+            Jump MulColLoop
+
+MulNextRow, Load MulRowA
+            Add N
+            Store MulRowA
+
+            Load MulRowsLeft
+            Subt One
+            Store MulRowsLeft
+            Jump MulRowLoop
+
+/ --------------------------------------------------
+/ Temporary numeric result display.
+/ M4 should replace this for final matrix formatting.
+/ -998 marks the beginning of each row.
+/ --------------------------------------------------
+
+PrintResult, HEX 0
+
+            Load RefR
+            Subt LoadOpcode
+            Store PrintPtr
+
+            Load N
+            Store PrintRowsLeft
+
+PrintRowLoop, Load PrintRowsLeft
+            Skipcond 400
+            Jump PrintStartRow
+            JumpI PrintResult
+
+PrintStartRow, Load RowMarker
+            Output
+
+            Load N
+            Store PrintColsLeft
+
+PrintColLoop, Load PrintColsLeft
+            Skipcond 400
+            Jump PrintValue
+            Jump PrintNextRow
+
+PrintValue, LoadI PrintPtr
+            Output
+
+            Load PrintPtr
+            Add One
+            Store PrintPtr
+
+            Load PrintColsLeft
+            Subt One
+            Store PrintColsLeft
+            Jump PrintColLoop
+
+PrintNextRow, Load PrintRowsLeft
+            Subt One
+            Store PrintRowsLeft
+            Jump PrintRowLoop
+
+/ --------------------------------------------------
+/ Shared test data
+/ --------------------------------------------------
+
+N,              DEC 2
+ElementCount,   DEC 4
+
+/ The first four values form the test 2x2 matrices.
+/ Each matrix reserves nine consecutive words.
+
+MatrixA,        DEC 1
+                DEC 2
+                DEC 3
+                DEC 4
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+
+MatrixB,        DEC 5
+                DEC 6
+                DEC 7
+                DEC 8
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+
+MatrixR,        DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+                DEC 0
+
+/ These are assembled LOAD instruction words used as
+/ references. Subtracting hex 1000 leaves the address
+/ encoded in the lower 12 bits.
+
+RefA,           Load MatrixA
+RefB,           Load MatrixB
+RefR,           Load MatrixR
+LoadOpcode,     HEX 1000
+
+/ --------------------------------------------------
+/ Constants and working variables
+/ --------------------------------------------------
+
+One,            DEC 1
+Two,            DEC 2
+Three,          DEC 3
+Four,           DEC 4
+
+RowMarker,      DEC -998
+ErrorMarker,    DEC -999
+Choice,         DEC 0
+
+AddPtrA,        DEC 0
+AddPtrB,        DEC 0
+AddPtrR,        DEC 0
+AddLeft,        DEC 0
+
+SubPtrA,        DEC 0
+SubPtrB,        DEC 0
+SubPtrR,        DEC 0
+SubLeft,        DEC 0
+SubTemp,        DEC 0
+
+MulRowA,        DEC 0
+MulColB,        DEC 0
+MulPtrA,        DEC 0
+MulPtrB,        DEC 0
+MulPtrR,        DEC 0
+MulRowsLeft,    DEC 0
+MulColsLeft,    DEC 0
+MulKLeft,       DEC 0
+MulValueA,      DEC 0
+MulCounter,     DEC 0
+MulProduct,     DEC 0
+MulCellSum,     DEC 0
+
+PrintPtr,       DEC 0
+PrintRowsLeft,  DEC 0
+PrintColsLeft,  DEC 0
+
+END
