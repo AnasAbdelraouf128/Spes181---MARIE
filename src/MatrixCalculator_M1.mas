@@ -1,0 +1,186 @@
+/ MARIE Matrix Calculator - Module M1: Input and Storage
+/ Memory map (hex): A = 1..9   B = A..12   messages = 13..4A
+
+        Jump Start          / addr 0
+
+/ ---- Matrix A (addr 1..9) ----
+MatA,   DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+/ ---- Matrix B (addr A..12) ----
+MatB,   DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+        DEC 0
+
+/ ---- Messages (ASCII, 0 = end) ----
+Msg0,   DEC 83              / addr 13: "Size 2 or 3: "
+        DEC 105
+        DEC 122
+        DEC 101
+        DEC 32
+        DEC 50
+        DEC 32
+        DEC 111
+        DEC 114
+        DEC 32
+        DEC 51
+        DEC 58
+        DEC 32
+        DEC 0
+Msg1,   DEC 73              / addr 21: "Invalid size"
+        DEC 110
+        DEC 118
+        DEC 97
+        DEC 108
+        DEC 105
+        DEC 100
+        DEC 32
+        DEC 115
+        DEC 105
+        DEC 122
+        DEC 101
+        DEC 10
+        DEC 0
+Msg2,   DEC 69              / addr 2F: "Enter A:"
+        DEC 110
+        DEC 116
+        DEC 101
+        DEC 114
+        DEC 32
+        DEC 65
+        DEC 58
+        DEC 10
+        DEC 0
+Msg3,   DEC 69              / addr 39: "Enter B:"
+        DEC 110
+        DEC 116
+        DEC 101
+        DEC 114
+        DEC 32
+        DEC 66
+        DEC 58
+        DEC 10
+        DEC 0
+Msg4,   DEC 83              / addr 43: "Stored"
+        DEC 116
+        DEC 111
+        DEC 114
+        DEC 101
+        DEC 100
+        DEC 10
+        DEC 0
+
+/ ---- Ask for the matrix size ----
+Start,  Load PMsg0
+        Store Ptr
+        JnS Print
+        Input
+        Store N
+        Subt Two
+        Skipcond 400
+        Jump Chk3
+        Jump SizeOK
+Chk3,   Load N
+        Subt Three
+        Skipcond 400
+        Jump BadSz
+        Jump SizeOK
+BadSz,  Load PMsg1
+        Store Ptr
+        JnS Print
+        Jump Start
+
+/ ---- Total = N * N ----
+SizeOK, Clear
+        Store Total
+        Load N
+        Store Cnt
+MulLp,  Load Total
+        Add N
+        Store Total
+        Load Cnt
+        Subt One
+        Store Cnt
+        Skipcond 800
+        Jump MulDone
+        Jump MulLp
+MulDone, Clear
+
+/ ---- Read matrix A ----
+        Load PMsg2
+        Store Ptr
+        JnS Print
+        Load AAddr
+        Store Dst
+        JnS ReadMat
+
+/ ---- Read matrix B ----
+        Load PMsg3
+        Store Ptr
+        JnS Print
+        Load BAddr
+        Store Dst
+        JnS ReadMat
+
+        Load PMsg4
+        Store Ptr
+        JnS Print
+
+Menu,   Halt                / M2 (menu) continues from here
+
+/ ---- Subroutine: read Total values into [Dst...] ----
+ReadMat, HEX 0
+        Load Total
+        Store Cnt
+RdLp,   Input
+        StoreI Dst
+        Load Dst
+        Add One
+        Store Dst
+        Load Cnt
+        Subt One
+        Store Cnt
+        Skipcond 800
+        JumpI ReadMat
+        Jump RdLp
+
+/ ---- Subroutine: print 0-terminated string at [Ptr] ----
+Print,  HEX 0
+PLoop,  LoadI Ptr
+        Skipcond 400
+        Jump PCont
+        JumpI Print
+PCont,  Output
+        Load Ptr
+        Add One
+        Store Ptr
+        Jump PLoop
+
+/ ---- Variables and constants ----
+N,      DEC 0
+Total,  DEC 0
+Cnt,    DEC 0
+Dst,    HEX 0
+Ptr,    HEX 0
+One,    DEC 1
+Two,    DEC 2
+Three,  DEC 3
+AAddr,  HEX 1
+BAddr,  HEX A
+PMsg0,  HEX 13
+PMsg1,  HEX 21
+PMsg2,  HEX 2F
+PMsg3,  HEX 39
+PMsg4,  HEX 43
