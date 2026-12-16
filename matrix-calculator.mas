@@ -506,6 +506,7 @@ PMsgTitle,    DEC 77
               DEC 65
               DEC 76
               DEC 67
+              DEC 10
               DEC 0
 PMsgSize,     DEC 83
               DEC 73
@@ -520,6 +521,7 @@ PMsgSize,     DEC 83
               DEC 51
               DEC 58
               DEC 32
+              DEC 10
               DEC 0
 PMsgBad,      DEC 66
               DEC 65
@@ -529,6 +531,7 @@ PMsgBad,      DEC 66
               DEC 73
               DEC 90
               DEC 69
+              DEC 10
               DEC 0
 PMsgA,        DEC 77
               DEC 65
@@ -540,6 +543,7 @@ PMsgA,        DEC 77
               DEC 65
               DEC 58
               DEC 32
+              DEC 10
               DEC 0
 PMsgB,        DEC 77
               DEC 65
@@ -551,6 +555,7 @@ PMsgB,        DEC 77
               DEC 66
               DEC 58
               DEC 32
+              DEC 10
               DEC 0
 PMsgMenu,     DEC 49
               DEC 32
@@ -578,6 +583,7 @@ PMsgMenu,     DEC 49
               DEC 76
               DEC 58
               DEC 32
+              DEC 10
               DEC 0
 PMsgInvalid,  DEC 73
               DEC 78
@@ -586,6 +592,7 @@ PMsgInvalid,  DEC 73
               DEC 76
               DEC 73
               DEC 68
+              DEC 10
               DEC 0
 PMsgExit,     DEC 66
               DEC 89
