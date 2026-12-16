@@ -1,4 +1,4 @@
-        Jump Main
+Jump Main
 
 Main,   Load RefMatA
         Subt LoadOp
@@ -322,7 +322,8 @@ PMLoop, Load Index
         Jump PMBody
         Jump PMDone
 PMBody, LoadI PtrR
-        Output
+        Store PNumVal
+        JnS PrintNum
         Load SP
         Output
         Load PtrR
@@ -346,6 +347,67 @@ PMBody, LoadI PtrR
 PMDone, Load NL
         Output
         JumpI PrintMatrix
+
+PrintNum, HEX 0
+        Load PNumVal
+        Skipcond 000
+        Jump PNumPos
+        Load Minus
+        Output
+        Load Zero
+        Subt PNumVal
+        Store PNumVal
+PNumPos, Load PNumVal
+        Skipcond 400
+        Jump PNumNonZero
+        Load AsciiZero
+        Output
+        JumpI PrintNum
+PNumNonZero, Load Zero
+        Store PNumFlag
+        Load D10000
+        Store CurPlace
+        JnS DoDigit
+        Load D1000
+        Store CurPlace
+        JnS DoDigit
+        Load D100
+        Store CurPlace
+        JnS DoDigit
+        Load D10
+        Store CurPlace
+        JnS DoDigit
+        Load PNumVal
+        Add AsciiZero
+        Output
+        JumpI PrintNum
+
+DoDigit, HEX 0
+        Load Zero
+        Store CurDigit
+SubLp,  Load PNumVal
+        Subt CurPlace
+        Skipcond 000
+        Jump KeepSub
+        Jump CheckEmit
+KeepSub, Store PNumVal
+        Load CurDigit
+        Add One
+        Store CurDigit
+        Jump SubLp
+CheckEmit, Load CurDigit
+        Skipcond 400
+        Jump EmitD
+        Load PNumFlag
+        Skipcond 400
+        Jump EmitD
+        JumpI DoDigit
+EmitD,  Load One
+        Store PNumFlag
+        Load CurDigit
+        Add AsciiZero
+        Output
+        JumpI DoDigit
 
 MatA,   DEC 0
         DEC 0
@@ -418,6 +480,16 @@ MulCellSum, DEC 0
 MulValueA, DEC 0
 MulCounter, DEC 0
 MulProduct, DEC 0
+PNumVal, DEC 0
+PNumFlag, DEC 0
+CurPlace, DEC 0
+CurDigit, DEC 0
+D10000, DEC 10000
+D1000,  DEC 1000
+D100,   DEC 100
+D10,    DEC 10
+AsciiZero, DEC 48
+Minus,  DEC 45
 One,    DEC 1
 Two,    DEC 2
 Three,  DEC 3
