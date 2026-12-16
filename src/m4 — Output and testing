@@ -1,1 +1,324 @@
+/ =====================================================================
+/ M4 Quick Test on marie.js.org (2x2 & 3x3 Output + Messages)
+/ =====================================================================
+                Jump InitPointers
 
+InitPointers,   Load Addr2x2Add
+                Store Res2x2AddPtr
+                Load Addr2x2Sub
+                Store Res2x2SubPtr
+                Load Addr3x3Add
+                Store Res3x3AddPtr
+                Load Addr3x3Sub
+                Store Res3x3SubPtr
+
+                Load AddrMsgAdd
+                Store AddMsgPtr
+                Load AddrMsgSub
+                Store SubMsgPtr
+                Load AddrMsgMul
+                Store MulMsgPtr
+                Load AddrMsgInv
+                Store InvMsgPtr
+                Load AddrMsgExit
+                Store ExitMsgPtr
+
+                Jump MainDemoStart
+
+/ --- Addresses of data blocks ---
+Addr2x2Add,     HEX 000
+Addr2x2Sub,     HEX 000
+Addr3x3Add,     HEX 000
+Addr3x3Sub,     HEX 000
+AddrMsgAdd,     HEX 000
+AddrMsgSub,     HEX 000
+AddrMsgMul,     HEX 000
+AddrMsgInv,     HEX 000
+AddrMsgExit,    HEX 000
+
+/ =====================================================================
+/ Routine 1: PrintResultMatrix (2x2 or 3x3 row-major)
+/ =====================================================================
+PrintResultMatrix,  HEX 000
+
+                    Load M4_OpCode
+                    Subt One
+                    Skipcond 400
+                    Jump CheckSubMsg
+                    JnS PrintAddHeader
+                    Jump StartGridPrint
+
+CheckSubMsg,        Load M4_OpCode
+                    Subt Two
+                    Skipcond 400
+                    Jump CheckMulMsg
+                    JnS PrintSubHeader
+                    Jump StartGridPrint
+
+CheckMulMsg,        Load M4_OpCode
+                    Subt Three
+                    Skipcond 400
+                    Jump StartGridPrint
+                    JnS PrintMulHeader
+
+StartGridPrint,     Load M4_Count
+                    Store M4_RemTotal
+                    Load M4_Dim
+                    Store M4_RemRow
+                    Load M4_OutPtr
+                    Store M4_CurPtr
+
+GridLoop,           Load M4_RemTotal
+                    Skipcond 400
+                    Jump PrintElement
+                    Jump FinishGrid
+
+PrintElement,       LoadI M4_CurPtr
+                    Output
+
+                    Load SpaceAscii
+                    Output
+
+                    Load M4_CurPtr
+                    Add One
+                    Store M4_CurPtr
+
+                    Load M4_RemTotal
+                    Subt One
+                    Store M4_RemTotal
+
+                    Load M4_RemRow
+                    Subt One
+                    Store M4_RemRow
+                    Skipcond 400
+                    Jump GridLoop
+
+                    Load M4_Dim
+                    Store M4_RemRow
+                    Load NewLineAscii
+                    Output
+                    Jump GridLoop
+
+FinishGrid,         Load NewLineAscii
+                    Output
+                    JumpI PrintResultMatrix
+
+/ =====================================================================
+/ Routine 2: Messages
+/ =====================================================================
+PrintAddHeader,     HEX 000
+                    Load AddMsgPtr
+                    Store M4_StrPtr
+                    Load AddMsgLen
+                    Store M4_StrLen
+                    JnS PrintAsciiString
+                    JumpI PrintAddHeader
+
+PrintSubHeader,     HEX 000
+                    Load SubMsgPtr
+                    Store M4_StrPtr
+                    Load SubMsgLen
+                    Store M4_StrLen
+                    JnS PrintAsciiString
+                    JumpI PrintSubHeader
+
+PrintMulHeader,     HEX 000
+                    Load MulMsgPtr
+                    Store M4_StrPtr
+                    Load MulMsgLen
+                    Store M4_StrLen
+                    JnS PrintAsciiString
+                    JumpI PrintMulHeader
+
+PrintInvalidChoice, HEX 000
+                    Load InvMsgPtr
+                    Store M4_StrPtr
+                    Load InvMsgLen
+                    Store M4_StrLen
+                    JnS PrintAsciiString
+                    JumpI PrintInvalidChoice
+
+PrintExitMessage,   HEX 000
+                    Load ExitMsgPtr
+                    Store M4_StrPtr
+                    Load ExitMsgLen
+                    Store M4_StrLen
+                    JnS PrintAsciiString
+                    JumpI PrintExitMessage
+
+PrintAsciiString,   HEX 000
+StrLoop,            Load M4_StrLen
+                    Skipcond 400
+                    Jump StrChar
+                    Jump StrDone
+
+StrChar,            LoadI M4_StrPtr
+                    Output
+                    Load M4_StrPtr
+                    Add One
+                    Store M4_StrPtr
+                    Load M4_StrLen
+                    Subt One
+                    Store M4_StrLen
+                    Jump StrLoop
+
+StrDone,            Load NewLineAscii
+                    Output
+                    JumpI PrintAsciiString
+
+/ =====================================================================
+/ Demo Sequence: 2x2 & 3x3 Add/Sub + Invalid + Exit
+/ =====================================================================
+MainDemoStart,      Load Two
+                    Store M4_Dim
+                    Load Four
+                    Store M4_Count
+                    Load One
+                    Store M4_OpCode
+                    Load Res2x2AddPtr
+                    Store M4_OutPtr
+                    JnS PrintResultMatrix
+
+                    Load Two
+                    Store M4_OpCode
+                    Load Res2x2SubPtr
+                    Store M4_OutPtr
+                    JnS PrintResultMatrix
+
+                    Load Three
+                    Store M4_Dim
+                    Load Nine
+                    Store M4_Count
+                    Load One
+                    Store M4_OpCode
+                    Load Res3x3AddPtr
+                    Store M4_OutPtr
+                    JnS PrintResultMatrix
+
+                    Load Two
+                    Store M4_OpCode
+                    Load Res3x3SubPtr
+                    Store M4_OutPtr
+                    JnS PrintResultMatrix
+
+                    JnS PrintInvalidChoice
+                    JnS PrintExitMessage
+                    Halt
+
+/ =====================================================================
+/ Data & Constants
+/ =====================================================================
+M4_OutPtr,          HEX 000
+M4_Dim,             DEC 2
+M4_Count,           DEC 4
+M4_OpCode,          DEC 1
+M4_CurPtr,          HEX 000
+M4_RemTotal,        DEC 0
+M4_RemRow,          DEC 0
+M4_StrPtr,          HEX 000
+M4_StrLen,          DEC 0
+
+Zero,               DEC 0
+One,                DEC 1
+Two,                DEC 2
+Three,              DEC 3
+Four,               DEC 4
+Nine,               DEC 9
+SpaceAscii,         DEC 32
+NewLineAscii,       DEC 10
+
+Res2x2AddPtr,       HEX 000
+Res2x2SubPtr,       HEX 000
+Res3x3AddPtr,       HEX 000
+Res3x3SubPtr,       HEX 000
+
+Sample2x2Add,       DEC 6
+                    DEC 8
+                    DEC 10
+                    DEC 12
+
+Sample2x2Sub,       DEC -2
+                    DEC 0
+                    DEC 2
+                    DEC 4
+
+Sample3x3Add,       DEC 2
+                    DEC 4
+                    DEC 6
+                    DEC 8
+                    DEC 10
+                    DEC 12
+                    DEC 14
+                    DEC 16
+                    DEC 18
+
+Sample3x3Sub,       DEC 0
+                    DEC -1
+                    DEC -2
+                    DEC -3
+                    DEC 0
+                    DEC 1
+                    DEC 2
+                    DEC 3
+                    DEC 0
+
+AddMsgPtr,          HEX 000
+AddMsgLen,          DEC 9
+SubMsgPtr,          HEX 000
+SubMsgLen,          DEC 9
+MulMsgPtr,          HEX 000
+MulMsgLen,          DEC 9
+InvMsgPtr,          HEX 000
+InvMsgLen,          DEC 14
+ExitMsgPtr,         HEX 000
+ExitMsgLen,         DEC 4
+
+MsgAddData,         DEC 65
+                    DEC 68
+                    DEC 68
+                    DEC 32
+                    DEC 40
+                    DEC 65
+                    DEC 43
+                    DEC 66
+                    DEC 41
+
+MsgSubData,         DEC 83
+                    DEC 85
+                    DEC 66
+                    DEC 32
+                    DEC 40
+                    DEC 65
+                    DEC 45
+                    DEC 66
+                    DEC 41
+
+MsgMulData,         DEC 77
+                    DEC 85
+                    DEC 76
+                    DEC 32
+                    DEC 40
+                    DEC 65
+                    DEC 120
+                    DEC 66
+                    DEC 41
+
+MsgInvData,         DEC 73
+                    DEC 78
+                    DEC 86
+                    DEC 65
+                    DEC 76
+                    DEC 73
+                    DEC 68
+                    DEC 32
+                    DEC 67
+                    DEC 72
+                    DEC 79
+                    DEC 73
+                    DEC 67
+                    DEC 69
+
+MsgExitData,        DEC 69
+                    DEC 88
+                    DEC 73
+                    DEC 84
